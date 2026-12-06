@@ -55,7 +55,9 @@ body{
 .lives span{transition:transform .3s, opacity .3s, filter .3s}
 .lives span.lost{filter:grayscale(1);opacity:.3;transform:scale(.8)}
 .lives span.pop{animation:heartpop .6s}
-.wave{flex:1;text-align:center;font-weight:800;font-size:clamp(14px,2.4vw,19px)}
+.wave{flex:1;text-align:center;line-height:1.15;min-width:0}
+.wave small{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.wave b{display:block;font-size:clamp(15px,2.4vw,19px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .score{font-weight:800;font-size:22px;min-width:70px;text-align:right}
 .icon-btn{font-size:20px;background:#fff;border:0;border-radius:12px;width:40px;height:40px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)}
 .progress{height:8px;background:rgba(255,255,255,.7);border-radius:4px;overflow:hidden;margin-bottom:8px}
@@ -105,7 +107,23 @@ body{
 
 /* шар підказок поверх поля */
 #ui{position:fixed;z-index:30;pointer-events:none;display:flex;align-items:center;justify-content:center}
-.panel{pointer-events:auto;background:#fff;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.2);padding:22px 26px;text-align:center;max-width:min(460px,92%);animation:pop .3s}
+.panel{pointer-events:auto;background:#fff;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.2);padding:22px 26px;text-align:center;max-width:min(460px,92%);max-height:96%;overflow:auto;animation:pop .3s;cursor:pointer}
+#ui.blocking{pointer-events:auto;background:rgba(255,255,255,.35);border-radius:22px;cursor:pointer}
+.b-hint{font-size:15px;font-weight:700;color:var(--accent);margin-top:4px}
+.b-timer{height:6px;background:#e3efe8;border-radius:3px;overflow:hidden;margin-top:12px}
+.b-timer i{display:block;height:100%;width:100%;background:var(--accent)}
+@media (max-width:520px){
+  .panel{padding:16px 18px;border-radius:18px}
+  .b-title{font-size:26px;margin:2px 0 6px}
+  .b-desc{font-size:15px;margin:0 0 10px}
+  #feedback .f-emoji{font-size:48px}
+  #feedback .f-line{font-size:16px}
+  #feedback .f-tip{font-size:14px}
+  .hud{gap:6px}
+  .lives{font-size:22px;min-width:0}
+  .score{font-size:19px;min-width:0}
+  .icon-btn{width:36px;height:36px;font-size:17px}
+}
 .b-kicker{font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:1px;font-size:14px}
 .b-title{font-size:clamp(28px,5vw,40px);font-weight:900;margin:4px 0 8px}
 .b-desc{font-size:17px;line-height:1.45;margin:0 0 18px}
@@ -114,6 +132,7 @@ body{
 #feedback .f-line{font-size:18px;margin:6px 0}
 #feedback .chip{display:inline-block;color:#fff;font-weight:800;padding:3px 12px;border-radius:999px}
 #feedback .f-tip{color:var(--muted);font-size:15px;line-height:1.4;margin-top:8px}
+#feedback .f-hint{font-size:13px;color:#999;margin-top:8px}
 #toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-200%);opacity:0;transition:transform .25s, opacity .25s;background:#fff;padding:10px 18px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18);font-weight:700;font-size:16px;max-width:92%;text-align:center}
 #toast.show{transform:translate(-50%,0);opacity:1}
 #toast.bad{border-left:7px solid var(--bad)}
@@ -275,7 +294,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
       <div class="b-kicker" id="bKicker"></div>
       <div class="b-title" id="bTitle"></div>
       <p class="b-desc" id="bDesc"></p>
-      <button class="btn" id="bBtn">Поїхали!</button>
+      <div class="b-hint" id="bHint"></div>
+      <div class="b-timer" id="bTimer"><i id="bBar"></i></div>
     </div>
     <div id="feedback" class="panel" hidden></div>
   </div>
@@ -442,6 +462,42 @@ function startGame(){
   requestAnimationFrame(loop);
 }
 
+/* Банер поверх поля: без кнопки. Закривається дотиком будь-де
+   або сам після зворотного відліку (auto, мс). */
+let bannerGo = null, bannerTimer = null;
+function showBanner(o){
+  clearTimeout(bannerTimer);
+  $("#bKicker").textContent = o.kicker || "";
+  $("#bTitle").textContent = o.title || "";
+  $("#bDesc").textContent = o.desc || "";
+  $("#bDesc").hidden = !o.desc;
+  $("#bHint").textContent = o.hint || "👆 Торкнись, щоб почати";
+  const bar = $("#bBar");
+  $("#bTimer").hidden = !o.auto;
+  bar.style.transition = "none"; bar.style.width = "100%";
+  $("#feedback").hidden = true;
+  $("#banner").hidden = false;
+  ui.classList.add("blocking");
+  bannerGo = () => {
+    clearTimeout(bannerTimer); bannerGo = null;
+    ui.classList.remove("blocking");
+    $("#banner").hidden = true;
+    o.onGo();
+  };
+  if (o.auto){
+    void bar.offsetWidth;
+    bar.style.transition = `width ${o.auto}ms linear`; bar.style.width = "0%";
+    const g = S.gid;
+    bannerTimer = setTimeout(()=>{ if (bannerGo && S.gid === g) bannerGo(); }, o.auto);
+  }
+}
+// дотик будь-де в грі (крім кнопок паузи/звуку) закриває банер
+$("#game").addEventListener("pointerdown", e=>{
+  if (e.target.closest(".icon-btn")) return;
+  if (bannerGo){ e.preventDefault(); e.stopPropagation(); bannerGo(); return; }
+  if (!$("#feedback").hidden && S && !S.over){ $("#feedback").hidden = true; S.waitUntil = Math.min(S.waitUntil, performance.now() + 150); }
+}, true);
+
 function later(ms, fn){ const g = S.gid; setTimeout(()=>{ if (S && S.gid===g && !S.over) fn(); }, ms); }
 
 function nextWave(){
@@ -454,13 +510,11 @@ function nextWave(){
   field.className = "mode-" + w.mode;
   updateHud();
   SND.wave();
-  $("#bKicker").textContent = `Хвиля ${S.wave+1} з ${WAVES.length}`;
-  $("#bTitle").textContent = w.title;
-  $("#bDesc").textContent = w.desc;
-  $("#bBtn").textContent = "Поїхали!";
-  $("#bBtn").onclick = ()=>{ $("#banner").hidden = true; S.paused = false; S.last = performance.now(); };
-  $("#feedback").hidden = true;
-  $("#banner").hidden = false;
+  showBanner({
+    kicker: `Хвиля ${S.wave+1} з ${WAVES.length}`, title: w.title, desc: w.desc,
+    auto: S.wave === 0 ? 6000 : 4500,
+    onGo: ()=>{ S.paused = false; S.last = performance.now(); },
+  });
 }
 
 function fieldRect(){ return field.getBoundingClientRect(); }
@@ -613,7 +667,7 @@ function onBinClick(cat, binEl){
 
 document.addEventListener("keydown", e=>{
   if (!S || S.over || $("#game").hidden) return;
-  if (!$("#banner").hidden && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); $("#bBtn").click(); return; }
+  if (bannerGo && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); bannerGo(); return; }
   if (e.key==="p" || e.key==="з" || e.key==="Escape"){ togglePause(); return; }
   const n = parseInt(e.key, 10);
   if (n>=1 && n<=6){ const b = binsEl.children[n-1]; onBinClick(b.dataset.cat, b); }
@@ -685,7 +739,8 @@ function showFeedback(it, kind, chosen){
     <div class="f-emoji">${icon(it)}</div>
     <div class="f-line"><b>${it.name}</b> — це <span class="chip" style="background:${c.color}">${c.name}</span></div>
     ${chosen ? `<div class="f-line" style="font-size:15px;color:#888">Ти обрав: ${CATS[chosen].name}</div>` : ""}
-    <div class="f-tip">${c.tip}</div>`;
+    <div class="f-tip">${c.tip}</div>
+    <div class="f-hint">Торкнись, щоб продовжити</div>`;
   $("#feedback").hidden = false;
   S.waitUntil = performance.now() + 2800;
   later(2800, ()=>{ $("#feedback").hidden = true; });
@@ -748,24 +803,19 @@ function loseLife(){
 function updateHud(){
   $("#score").textContent = S.score;
   const w = WAVES[Math.max(0,S.wave)];
-  $("#waveLabel").textContent = `Хвиля ${Math.max(1,S.wave+1)}/${WAVES.length} · ${w.title}`;
+  $("#waveLabel").innerHTML = `<small>Хвиля ${Math.max(1,S.wave+1)}/${WAVES.length}</small><b>${w.title}</b>`;
   $("#progress").style.width = (S.resolvedTotal / S.total * 100) + "%";
 }
 function togglePause(){
-  if (!S || S.over || S.paused) return;
-  S.userPause = !S.userPause;
-  $("#pauseBtn").textContent = S.userPause ? "▶️" : "⏸";
-  if (S.userPause){
-    $("#bKicker").textContent = "Пауза";
-    $("#bTitle").textContent = "⏸";
-    $("#bDesc").textContent = "Місію призупинено. Відпочинь, агенте!";
-    $("#bBtn").textContent = "Продовжити";
-    $("#bBtn").onclick = togglePause;
-    $("#banner").hidden = false;
-  } else {
-    $("#banner").hidden = true;
-    S.last = performance.now();
-  }
+  if (!S || S.over) return;
+  if (S.userPause){ if (bannerGo) bannerGo(); return; }
+  if (S.paused) return;
+  S.userPause = true;
+  $("#pauseBtn").textContent = "▶️";
+  showBanner({
+    kicker: "Пауза", title: "⏸ Відпочинь, агенте!", hint: "👆 Торкнись, щоб продовжити",
+    onGo: ()=>{ S.userPause = false; $("#pauseBtn").textContent = "⏸"; S.last = performance.now(); },
+  });
 }
 $("#pauseBtn").addEventListener("click", togglePause);
 $("#muteBtn").addEventListener("click", ()=>{ muted = !muted; $("#muteBtn").textContent = muted ? "🔇" : "🔊"; });
@@ -776,17 +826,17 @@ function gameOver(){
   SND.over();
   S.items.forEach(it=>fadeOut(it,0));
   S.items = [];
-  $("#feedback").hidden = true;
-  $("#bKicker").textContent = "Життя закінчилися";
-  $("#bTitle").textContent = "💔 Місію перервано";
-  $("#bDesc").textContent = `Ти дійшов до хвилі ${S.wave+1} і правильно розсортував ${S.score} предм.`;
-  $("#bBtn").textContent = "Мої результати";
-  $("#bBtn").onclick = ()=>endGame(false);
-  $("#banner").hidden = false;
+  showBanner({
+    kicker: "Життя закінчилися", title: "💔 Місію перервано",
+    desc: `Ти дійшов до хвилі ${S.wave+1} і правильно розсортував ${S.score} предм.`,
+    hint: "👆 Торкнись, щоб побачити результат", auto: 4000,
+    onGo: ()=>endGame(false),
+  });
 }
 
 function endGame(){
   S.over = true;
+  clearTimeout(bannerTimer); bannerGo = null; ui.classList.remove("blocking");
   layer.innerHTML = "";
   $("#banner").hidden = true;
   const s18 = Math.floor(S.score / S.total * 18 + 1e-9);
