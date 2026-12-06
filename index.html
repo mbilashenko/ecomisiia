@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Екомісія: сортуй правильно!</title>
+<style>
+:root{
+  --ink:#17322a; --muted:#4d6b60; --ok:#22a35a; --bad:#e0453b; --accent:#1d9e5f; --gold:#f5b700;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(160deg,#e6f6ea 0%,#d5eefa 100%);
+  overflow:hidden; user-select:none; -webkit-user-select:none;
+}
+[hidden]{display:none!important}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column}
+.scroll{overflow:auto}
+.wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.card{background:#fff;border-radius:24px;box-shadow:0 10px 40px rgba(20,60,40,.15);padding:28px clamp(18px,4vw,40px);max-width:720px;width:100%;position:relative;overflow:hidden}
+.btn{
+  font:inherit;font-weight:800;font-size:20px;border:0;border-radius:16px;cursor:pointer;
+  padding:14px 30px;background:var(--accent);color:#fff;box-shadow:0 5px 0 #13744a;
+  transition:transform .1s, box-shadow .1s;
+}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #13744a}
+.btn.ghost{background:#eef5f1;color:var(--ink);box-shadow:0 5px 0 #cfe0d6}
+
+/* ---------- старт ---------- */
+#start h1{font-size:clamp(26px,5vw,40px);margin:6px 0 12px;line-height:1.1}
+#start .lead{font-size:18px;line-height:1.5;margin:0 0 18px}
+.hero{font-size:52px;letter-spacing:6px}
+.rules{background:#f2f8f4;border-radius:16px;padding:14px 18px;margin:0 0 20px}
+.rules h3{margin:0 0 8px;font-size:17px}
+.rules ul{margin:0;padding-left:20px;line-height:1.6}
+.legend{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:0 0 22px}
+.player{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin:0 0 14px}
+.player label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.player input,.player select{font:inherit;font-size:17px;padding:10px 12px;border:2px solid #cfe0d6;border-radius:12px;background:#fff;color:inherit;user-select:text;-webkit-user-select:text}
+.player input:focus,.player select:focus{outline:none;border-color:var(--accent)}
+@media (max-width:480px){.player{grid-template-columns:1fr}}
+.perr{color:var(--bad);font-weight:700;text-align:center;margin:-4px 0 12px}
+.sent{font-size:14px;color:var(--muted);margin:-6px 0 16px}
+.legend div{text-align:center;font-size:12px;font-weight:700;line-height:1.15}
+.legend svg{width:100%;max-width:64px;height:auto;display:block;margin:0 auto 4px}
+@media (max-width:560px){.legend{grid-template-columns:repeat(3,1fr)}}
+
+/* ---------- гра ---------- */
+#game{padding:calc(env(safe-area-inset-top,0px) + 6px) 12px calc(env(safe-area-inset-bottom,0px) + 8px)}
+.hud{display:flex;align-items:center;gap:10px;padding:4px 2px 8px}
+.lives{font-size:26px;display:flex;gap:2px;min-width:96px}
+.lives span{transition:transform .3s, opacity .3s, filter .3s}
+.lives span.lost{filter:grayscale(1);opacity:.3;transform:scale(.8)}
+.lives span.pop{animation:heartpop .6s}
+.wave{flex:1;text-align:center;font-weight:800;font-size:clamp(14px,2.4vw,19px)}
+.score{font-weight:800;font-size:22px;min-width:70px;text-align:right}
+.icon-btn{font-size:20px;background:#fff;border:0;border-radius:12px;width:40px;height:40px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+.progress{height:8px;background:rgba(255,255,255,.7);border-radius:4px;overflow:hidden;margin-bottom:8px}
+.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#33c46f,#1d9e5f);transition:width .3s}
+
+#field{position:relative;flex:1;min-height:180px;border-radius:22px;background:rgba(255,255,255,.55);border:2px dashed rgba(23,50,42,.15);overflow:hidden;transition:background .5s}
+#field.mode-rain{background:linear-gradient(180deg,rgba(185,225,255,.75),rgba(255,255,255,.55))}
+#belt{position:absolute;left:-60px;right:-60px;top:50%;height:120px;transform:translateY(-50%);
+  background:repeating-linear-gradient(90deg,#5d6a73 0 30px,#4b575f 30px 60px);
+  border-top:8px solid #2f383e;border-bottom:8px solid #2f383e;animation:belt 1.2s linear infinite}
+#belt::after{content:"➜";position:absolute;right:80px;top:50%;transform:translateY(-50%);font-size:40px;color:rgba(255,255,255,.35)}
+@keyframes belt{to{background-position:60px 0}}
+
+#bins{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding-top:8px}
+@media (max-width:640px){#bins{grid-template-columns:repeat(3,1fr)}}
+.bin{background:none;border:0;padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;border-radius:16px;position:relative;font:inherit;color:inherit;transition:background .15s}
+.bin svg{width:100%;max-width:92px;height:auto;max-height:12vh;transition:transform .15s}
+.bin:hover svg,.bin.hover svg{transform:translateY(-5px) scale(1.07)}
+.bin.hover{background:rgba(255,255,255,.8)}
+.bin-label{font-weight:800;font-size:clamp(11px,1.6vw,15px);text-align:center;line-height:1.1;margin-top:2px}
+.bin kbd{position:absolute;top:4px;left:8px;font:700 11px/1 system-ui,sans-serif;background:#fff;border-radius:5px;padding:3px 5px;opacity:.6}
+@media (hover:none){.bin kbd{display:none}}
+.bin.flash-ok{animation:flashok .55s}
+.bin.flash-bad{animation:flashbad .55s}
+.bins-shuffle .bin{animation:binshuffle .5s}
+
+/* предмети */
+#layer{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.item{position:absolute;left:0;top:0;width:124px;pointer-events:auto;touch-action:none;cursor:grab;will-change:transform}
+.item .c{display:flex;flex-direction:column;align-items:center;padding:8px 6px;background:#fff;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.16);animation:pop .3s}
+.item .emoji{font-size:48px;line-height:1.1}
+.ico{width:1em;height:1em;object-fit:contain;vertical-align:middle;pointer-events:none}
+.item .name{font-size:13px;font-weight:700;text-align:center;line-height:1.15;margin-top:4px}
+.item.big{width:190px}
+.item.big .emoji{font-size:80px}
+.item.big .name{font-size:17px}
+.item.big .c{animation:pop .3s, bob 2.4s ease-in-out .3s infinite}
+.item.dragging{cursor:grabbing;z-index:2}
+.item.dragging .c{box-shadow:0 16px 34px rgba(0,0,0,.28);animation:none}
+.item.selected .c{outline:5px solid var(--gold);outline-offset:-1px}
+.item.fly{transition:transform .35s ease-in, opacity .35s ease-in}
+.item.gone{transition:opacity .45s;opacity:0}
+.item .c.wrong{outline:5px solid var(--bad);animation:shake .4s}
+.tbar{width:100%;height:8px;border-radius:4px;background:#e6e6e6;margin-top:8px;overflow:hidden}
+.tbar i{display:block;height:100%;width:100%;background:var(--ok)}
+.tbar i.low{background:var(--bad)}
+
+/* шар підказок поверх поля */
+#ui{position:fixed;z-index:30;pointer-events:none;display:flex;align-items:center;justify-content:center}
+.panel{pointer-events:auto;background:#fff;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.2);padding:22px 26px;text-align:center;max-width:min(460px,92%);animation:pop .3s}
+.b-kicker{font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:1px;font-size:14px}
+.b-title{font-size:clamp(28px,5vw,40px);font-weight:900;margin:4px 0 8px}
+.b-desc{font-size:17px;line-height:1.45;margin:0 0 18px}
+#feedback .f-head{font-size:24px;font-weight:900;color:var(--bad);margin-bottom:6px}
+#feedback .f-emoji{font-size:64px}
+#feedback .f-line{font-size:18px;margin:6px 0}
+#feedback .chip{display:inline-block;color:#fff;font-weight:800;padding:3px 12px;border-radius:999px}
+#feedback .f-tip{color:var(--muted);font-size:15px;line-height:1.4;margin-top:8px}
+#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-200%);opacity:0;transition:transform .25s, opacity .25s;background:#fff;padding:10px 18px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.18);font-weight:700;font-size:16px;max-width:92%;text-align:center}
+#toast.show{transform:translate(-50%,0);opacity:1}
+#toast.bad{border-left:7px solid var(--bad)}
+#toast.ok{border-left:7px solid var(--ok)}
+#toast.info{border-left:7px solid var(--gold)}
+.plus{position:fixed;z-index:40;font-weight:900;font-size:26px;color:var(--ok);pointer-events:none;animation:plus .8s ease-out forwards;text-shadow:0 2px 0 #fff}
+
+/* ---------- планета на фоні: брудниться з кожною помилкою ---------- */
+:root{--dirt:0}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(160deg,#9b8c70,#5d5346);opacity:calc(var(--dirt)*.8);transition:opacity 1.2s}
+#planet{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:.55}
+#planet svg{height:92%;max-width:92%;overflow:visible;
+  filter:saturate(calc(1 - var(--dirt)*.85)) brightness(calc(1 - var(--dirt)*.3)) sepia(calc(var(--dirt)*.45));
+  transition:filter 1.2s}
+#planet.hurt svg{animation:hurt .6s}
+#planet .ocean{fill:#3aa0e8}
+#planet .land path{fill:#43b05c}
+#planet .cloud{fill:#fff;opacity:calc(.8 - var(--dirt)*.8);transition:opacity 1.2s}
+#planet .smog{opacity:var(--dirt);transition:opacity 1.2s}
+#planet .smog ellipse{fill:#5b4d3b;opacity:.55;animation:drift 9s ease-in-out infinite alternate}
+#planet .smog ellipse:nth-child(2n){animation-duration:13s;animation-direction:alternate-reverse}
+#planet .face circle{fill:#17322a}
+#planet .face path{fill:none;stroke:#17322a;stroke-width:5;stroke-linecap:round;transition:d .6s}
+#planet .junk{opacity:0;transition:opacity .8s;font-size:22px}
+#planet .junk.on{opacity:1}
+#planet .glow{fill:none;stroke:#bfe8ff;stroke-width:6;opacity:calc(.8 - var(--dirt)*.8);transition:opacity 1.2s}
+@keyframes hurt{0%,100%{transform:none}25%{transform:translateX(-8px) rotate(-3deg)}75%{transform:translateX(8px) rotate(3deg)}}
+@keyframes drift{from{transform:translateX(-12px)}to{transform:translateX(12px)}}
+
+/* ---------- результат ---------- */
+#result .card{text-align:center}
+.r-icon{font-size:84px;line-height:1}
+.r-kicker{font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-size:13px;margin-top:8px}
+#rTitle{font-size:clamp(28px,5vw,40px);margin:4px 0 14px}
+.stats{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:14px}
+.stat{background:#f2f8f4;border-radius:14px;padding:10px 14px;min-width:120px}
+.stat b{display:block;font-size:24px}
+.stat span{font-size:13px;color:var(--muted)}
+#rText{font-size:18px;line-height:1.5;margin:0 0 18px}
+.mist{text-align:left;background:#fff6f5;border-radius:16px;padding:14px 18px;margin:0 0 20px}
+.mist h3{margin:0 0 8px;font-size:17px}
+.mist ul{margin:0;padding-left:0;list-style:none;line-height:1.5;font-size:15px}
+.mist li{padding:4px 0;border-bottom:1px solid #f3dedb}
+.mist li:last-child{border-bottom:0}
+.mist .why{color:var(--muted);font-size:13px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.stamp{display:none}
+.cert{display:none}
+
+/* фінальний екран «секретного агентства» */
+#result.agent{background:radial-gradient(circle at 30% 20%,#1d3b2e,#0a1510 70%)}
+#result.agent .card{background:#f4eedc;font-family:"Courier New",Courier,monospace;box-shadow:0 0 0 2px #c9b98f, 0 20px 60px rgba(0,0,0,.6)}
+#result.agent .r-kicker{color:#7a6a45}
+#result.agent .stat{background:#ebe2c8}
+#result.agent .mist{background:#efe5cc}
+#result.agent .stamp{display:block;position:absolute;top:22px;right:-6px;transform:rotate(14deg);border:4px solid #c0392b;color:#c0392b;font-weight:900;font-size:18px;padding:4px 12px;letter-spacing:2px;text-transform:uppercase;opacity:.85;animation:stamp .5s .4s both}
+#result.agent .cert{display:block;border:2px dashed #9c8a5c;border-radius:12px;padding:14px;margin:0 0 18px;text-align:left;font-size:15px;line-height:1.7}
+.cert b{letter-spacing:1px}
+#confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+#confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+
+/* анімації */
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+@keyframes flashok{0%,100%{background:transparent}30%{background:rgba(34,163,90,.35)}}
+@keyframes flashbad{0%,100%{background:transparent}30%{background:rgba(224,69,59,.35)}}
+@keyframes heartpop{0%{transform:scale(1)}40%{transform:scale(1.6)}100%{transform:scale(.8)}}
+@keyframes plus{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-60px);opacity:0}}
+@keyframes binshuffle{0%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}100%{transform:rotate(0)}}
+@keyframes stamp{from{transform:rotate(14deg) scale(3);opacity:0}to{transform:rotate(14deg) scale(1);opacity:.85}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+
+<!-- ===== Початковий екран ===== -->
+<section id="start" class="screen scroll">
+  <div class="wrap"><div class="card">
+    <div class="hero">🌍♻️🕵️</div>
+    <h1>Екомісія: сортуй правильно!</h1>
+    <p class="lead">Вітаємо! На зв'язку екологічна команда <b>EcoBridge Ліцею №6</b>. Твоє завдання — правильно розсортувати відходи, набрати якомога більше балів та довести, що ти готовий стати справжнім екологічним агентом!</p>
+    <div class="rules">
+      <h3>Як грати</h3>
+      <ul>
+        <li>Перетягни предмет у потрібний бак — або просто натисни на бак.</li>
+        <li>На тебе чекає <b>5 хвиль</b>, і кожна складніша за попередню.</li>
+        <li>У тебе <b>3 життя</b> ❤️❤️❤️. Помилка або пропущений предмет забирає одне.</li>
+        <li>На комп'ютері можна натискати клавіші <b>1–6</b>.</li>
+      </ul>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="player">
+      <label>Твоє ім'я та прізвище
+        <input id="pName" maxlength="40" autocomplete="off" placeholder="Напр.: Олена Коваль">
+      </label>
+      <label>Клас
+        <select id="pClassSel"></select>
+        <input id="pClass" maxlength="10" autocomplete="off" placeholder="Напр.: 7-Б" hidden>
+      </label>
+    </div>
+    <p class="perr" id="pErr" hidden></p>
+    <div class="row"><button class="btn" id="startBtn">Розпочати місію</button></div>
+  </div></div>
+</section>
+
+<!-- ===== Гра ===== -->
+<section id="game" class="screen" hidden>
+  <div class="hud">
+    <div class="lives" id="lives"></div>
+    <div class="wave" id="waveLabel"></div>
+    <div class="score">⭐ <span id="score">0</span></div>
+    <button class="icon-btn" id="pauseBtn" title="Пауза">⏸</button>
+    <button class="icon-btn" id="muteBtn" title="Звук">🔊</button>
+  </div>
+  <div class="progress"><i id="progress"></i></div>
+  <div id="field">
+    <div id="planet" aria-hidden="true">
+      <svg viewBox="0 0 220 220">
+        <defs><clipPath id="pclip"><circle cx="110" cy="110" r="82"/></clipPath></defs>
+        <circle class="glow" cx="110" cy="110" r="90"/>
+        <circle class="ocean" cx="110" cy="110" r="82"/>
+        <g class="land" clip-path="url(#pclip)">
+          <path d="M45 70 q22-30 55-12 q16 12 4 32 q-12 20-38 13 q-28-6-21-33z"/>
+          <path d="M122 40 q34-6 50 22 q9 22-11 28 q-22 6-34-11 q-13-20-5-39z"/>
+          <path d="M98 132 q28-12 50 6 q17 17 0 38 q-22 22-44 6 q-20-17-6-50z"/>
+          <path d="M34 128 q17-6 25 11 q5 17-11 20 q-17 3-19-14z"/>
+        </g>
+        <g class="cloud" clip-path="url(#pclip)">
+          <ellipse cx="70" cy="48" rx="22" ry="7"/><ellipse cx="160" cy="150" rx="26" ry="8"/><ellipse cx="60" cy="170" rx="18" ry="6"/>
+        </g>
+        <g class="face">
+          <circle cx="88" cy="100" r="7"/><circle cx="132" cy="100" r="7"/>
+          <path id="mouth" d="M85 128 Q110 150 135 128"/>
+        </g>
+        <g class="smog" clip-path="url(#pclip)">
+          <ellipse cx="70" cy="80" rx="50" ry="22"/><ellipse cx="150" cy="70" rx="45" ry="20"/>
+          <ellipse cx="110" cy="150" rx="70" ry="26"/><ellipse cx="60" cy="140" rx="35" ry="18"/>
+          <ellipse cx="160" cy="125" rx="40" ry="18"/>
+        </g>
+        <g>
+          <text class="junk" data-lvl="1" x="18"  y="60">🛢️</text>
+          <text class="junk" data-lvl="1" x="178" y="200">🗑️</text>
+          <text class="junk" data-lvl="2" x="185" y="40">🏭</text>
+          <text class="junk" data-lvl="2" x="10"  y="205">🛍️</text>
+          <text class="junk" data-lvl="3" x="0"   y="125">☠️</text>
+          <text class="junk" data-lvl="3" x="195" y="120">💨</text>
+        </g>
+      </svg>
+    </div>
+    <div id="belt" hidden></div>
+  </div>
+  <div id="bins"></div>
+  <div id="layer"></div>
+  <div id="ui">
+    <div id="toast"></div>
+    <div id="banner" class="panel" hidden>
+      <div class="b-kicker" id="bKicker"></div>
+      <div class="b-title" id="bTitle"></div>
+      <p class="b-desc" id="bDesc"></p>
+      <button class="btn" id="bBtn">Поїхали!</button>
+    </div>
+    <div id="feedback" class="panel" hidden></div>
+  </div>
+</section>
+
+<!-- ===== Результат ===== -->
+<section id="result" class="screen scroll" hidden>
+  <div class="wrap"><div class="card">
+    <div class="stamp">Цілком таємно</div>
+    <div class="r-icon" id="rIcon"></div>
+    <div class="r-kicker">Твоє звання</div>
+    <h2 id="rTitle"></h2>
+    <div class="stats" id="rStats"></div>
+    <div class="cert" id="rCert"></div>
+    <p id="rText"></p>
+    <p class="sent" id="rSent" hidden></p>
+    <div id="rMistakes"></div>
+    <div class="row">
+      <button class="btn" id="againBtn">Грати ще раз</button>
+      <button class="btn ghost" id="homeBtn">На головну</button>
+    </div>
+  </div></div>
+</section>
+<div id="confetti"></div>
+
+<script src="config.js"></script>
+<script src="items.js"></script>
+<script>
+/* ================== ДАНІ ================== */
+const CATS = {
+  plastic:{name:"Пластик", color:"#E9B824", tip:"Пластикові пляшки та упаковки збирають окремо — з них роблять нові речі."},
+  paper:  {name:"Папір", color:"#2F7ED8", tip:"Папір, картон, газети й зошити — це макулатура, з неї виготовляють новий папір."},
+  glass:  {name:"Скло", color:"#2E9D52", tip:"Скляні пляшки та банки можна переплавляти знову і знову."},
+  metal:  {name:"Метал", color:"#8D98A3", tip:"Алюмінієві та бляшані банки, кришки й дрібний метал переплавляють на новий метал."},
+  organic:{name:"Органіка", color:"#8B5A2B", tip:"Харчові та рослинні залишки перетворюються на компост — добриво для ґрунту."},
+  hazard: {name:"Небезпечні відходи", color:"#D9443B", tip:"Містять шкідливі речовини! Їх здають у спеціальні пункти приймання, а не у звичайне сміття."},
+};
+const CAT_ORDER = ["plastic","paper","glass","metal","organic","hazard"];
+
+// Предмети беруться з файлу items.js (бібліотека предметів)
+const ITEMS = window.ECO_ITEMS || [];
+
+/* Хвилі. Час — у секундах.
+   single — по одному предмету в центрі; belt — конвеєр; rain — падають згори.
+   k — множник прискорення після кожного предмета (0.9 = на 10% швидше). */
+const WAVES = [
+  {title:"Розминка", mode:"single", count:6,
+   desc:"Не поспішай! Перетягни предмет у потрібний бак або просто натисни на бак."},
+  {title:"На час", mode:"single", count:7, time:7, timeMin:3, k:0.87,
+   desc:"Під предметом з'являється таймер — і з кожним предметом часу стає менше!"},
+  {title:"Конвеєр", mode:"belt", count:8, cross:9, crossMin:5, interval:3, intervalMin:1.8, k:0.93, max:3,
+   desc:"Предмети їдуть стрічкою. Розсортуй їх, поки не доїхали до краю! Натиснеш на бак — туди полетить перший предмет на стрічці."},
+  {title:"Сміттєпад", mode:"rain", count:8, cross:9, crossMin:5.5, interval:2.6, intervalMin:1.6, k:0.93, max:3,
+   desc:"Сміття падає з неба! Натисни на предмет, щоб вибрати його, а потім — на бак. Або натискай одразу на бак — туди полетить найнижчий предмет."},
+  {title:"Фінал", mode:"rain", count:9, cross:7, crossMin:4.2, interval:2, intervalMin:1.2, k:0.93, max:4, shuffleEvery:3,
+   desc:"Найшвидша хвиля — і баки час від часу міняються місцями! Будь уважним, агенте."},
+];
+const MAX_LIVES = 3;
+
+const RANKS = [
+  {min:0, max:3,  icon:"🌱", title:"Еколог-початківець",
+   text:"Твоя екологічна подорож лише розпочинається! Спробуй ще раз, дізнавайся більше та зроби свій перший крок до порятунку планети."},
+  {min:4, max:7,  icon:"🍃", title:"Екодослідник",
+   text:"Ти вже знаєш деякі секрети правильного сортування. Продовжуй навчатися — планеті потрібні твої знання!"},
+  {min:8, max:11, icon:"🌍", title:"Екоактивіст",
+   text:"Чудовий результат! Ти вже добре орієнтуєшся у світі сортування відходів. Ще трохи — і ти станеш справжнім захисником планети!"},
+  {min:12,max:15, icon:"🛡️", title:"Захисник планети",
+   text:"Відмінна робота! Ти знаєш, як правильно поводитися з відходами, та готовий змінювати світ на краще. До звання агента залишилося зовсім трохи!"},
+  {min:16,max:18, icon:"🏆", title:"Агент EcoBridge",
+   text:"Місію виконано! Ти довів, що готовий захищати нашу планету. Відтепер ти справжній екологічний агент EcoBridge! Ласкаво просимо до команди!"},
+];
+
+/* ================== ЗВУК ================== */
+let actx = null, muted = false;
+function beep(freqs, dur=.1, type="sine", vol=.15){
+  if (muted) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = actx.currentTime;
+    freqs.forEach((f,i)=>{
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = f;
+      const st = t0 + i*dur;
+      g.gain.setValueAtTime(.0001, st);
+      g.gain.exponentialRampToValueAtTime(vol, st+.02);
+      g.gain.exponentialRampToValueAtTime(.0001, st+dur);
+      o.connect(g).connect(actx.destination);
+      o.start(st); o.stop(st+dur+.03);
+    });
+  }catch(e){}
+}
+const SND = {
+  ok:   ()=>beep([660,990], .08),
+  bad:  ()=>beep([200,150], .16, "square", .07),
+  wave: ()=>beep([523,659,784], .1, "triangle"),
+  win:  ()=>beep([523,659,784,1047,1319], .12, "triangle"),
+  over: ()=>beep([392,330,262], .22, "triangle"),
+  shuffle: ()=>beep([400,600,400,600], .06, "sawtooth", .05),
+};
+
+/* ================== ДОПОМІЖНЕ ================== */
+const $ = s => document.querySelector(s);
+const field = $("#field"), layer = $("#layer"), ui = $("#ui"), binsEl = $("#bins"), belt = $("#belt");
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const rand = (a,b)=>a + Math.random()*(b-a);
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; }
+// значок предмета: картинка (якщо вказано img) або емодзі
+function icon(d){ return d.img ? `<img class="ico" src="${d.img}" alt="" draggable="false">` : (d.emoji || "❓"); }
+function show(id){ ["start","game","result"].forEach(s=>$("#"+s).hidden = s!==id); }
+
+function binSVG(color){
+  return `<svg viewBox="0 0 100 112" aria-hidden="true">
+    <rect x="37" y="1" width="26" height="9" rx="3" fill="${color}"/>
+    <rect x="7" y="9" width="86" height="14" rx="5" fill="${color}"/>
+    <rect x="7" y="9" width="86" height="14" rx="5" fill="#000" opacity=".15"/>
+    <path d="M13 25 H87 L80 100 H20 Z" fill="${color}"/>
+    <rect x="30" y="32" width="40" height="5" rx="2.5" fill="#fff" opacity=".7"/>
+    <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M50 48 L38 70 M50 48 L62 70 M36 76 L64 76"/>
+      <path d="M44 50 L50 46 L54 53"/>
+      <path d="M58 79 L64 76 L60 70"/>
+      <path d="M40 71 L36 76 L42 80"/>
+    </g>
+    <circle cx="26" cy="104" r="7" fill="#2b2b2b"/><circle cx="74" cy="104" r="7" fill="#2b2b2b"/>
+  </svg>`;
+}
+
+/* ================== СТАН ================== */
+let S = null, gid = 0;
+let binOrder = [...CAT_ORDER];
+
+function renderBins(){
+  binsEl.innerHTML = "";
+  binOrder.forEach((cat,i)=>{
+    const b = document.createElement("button");
+    b.className = "bin"; b.dataset.cat = cat;
+    b.innerHTML = binSVG(CATS[cat].color) + `<span class="bin-label">${CATS[cat].name}</span><kbd>${i+1}</kbd>`;
+    b.addEventListener("click", ()=>onBinClick(cat, b));
+    binsEl.appendChild(b);
+  });
+}
+
+function startGame(){
+  gid++;
+  layer.innerHTML = "";
+  binOrder = [...CAT_ORDER]; renderBins();
+  S = {
+    gid, deck: shuffle(ITEMS.filter(o=>CATS[o.cat]).map(o=>({...o}))), deckPos:0,
+    score:0, lives:MAX_LIVES, wave:-1, wavesDone:0,
+    items:[], selected:null, resolvedTotal:0,
+    total: WAVES.reduce((s,w)=>s+w.count,0),
+    mistakes:[], paused:true, userPause:false, waitUntil:0, last:performance.now(), over:false,
+    startedAt: Date.now(), player: getPlayer(),
+  };
+  $("#confetti").innerHTML = "";
+  show("game");
+  syncUI();
+  renderLives();
+  updateDirt();
+  updateHud();
+  nextWave();
+  const myGid = gid;
+  const loop = t => { if (!S || S.gid!==myGid || S.over) return; step(t); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+
+function later(ms, fn){ const g = S.gid; setTimeout(()=>{ if (S && S.gid===g && !S.over) fn(); }, ms); }
+
+function nextWave(){
+  S.wave++;
+  const w = WAVES[S.wave];
+  S.w = {...w};
+  S.spawned = 0; S.resolved = 0; S.spawnCd = 0; S.waitUntil = 0;
+  S.paused = true;
+  belt.hidden = w.mode !== "belt";
+  field.className = "mode-" + w.mode;
+  updateHud();
+  SND.wave();
+  $("#bKicker").textContent = `Хвиля ${S.wave+1} з ${WAVES.length}`;
+  $("#bTitle").textContent = w.title;
+  $("#bDesc").textContent = w.desc;
+  $("#bBtn").textContent = "Поїхали!";
+  $("#bBtn").onclick = ()=>{ $("#banner").hidden = true; S.paused = false; S.last = performance.now(); };
+  $("#feedback").hidden = true;
+  $("#banner").hidden = false;
+}
+
+function fieldRect(){ return field.getBoundingClientRect(); }
+function syncUI(){
+  const r = fieldRect();
+  Object.assign(ui.style, {left:r.left+"px", top:r.top+"px", width:r.width+"px", height:r.height+"px"});
+}
+new ResizeObserver(syncUI).observe(field);
+window.addEventListener("resize", syncUI);
+
+/* ================== ПРЕДМЕТИ ================== */
+function nextCard(){ return S.deck[S.deckPos++ % S.deck.length]; }
+
+function spawn(){
+  const d = nextCard(), w = S.w, r = fieldRect();
+  const single = w.mode === "single";
+  const el = document.createElement("div");
+  el.className = "item" + (single ? " big" : "");
+  el.innerHTML = `<div class="c"><div class="emoji">${icon(d)}</div><div class="name">${d.name}</div>${single && w.time ? '<div class="tbar"><i></i></div>' : ''}</div>`;
+  layer.appendChild(el);
+  const it = {...d, el, w:el.offsetWidth, h:el.offsetHeight, rot:0, spin:0, scale:1, done:false, dragging:false};
+  if (single){
+    it.x = r.left + r.width/2; it.y = r.top + r.height/2;
+    if (w.time){ it.tMax = it.tLeft = w.time; it.bar = el.querySelector(".tbar i"); w.time = Math.max(w.timeMin, w.time*w.k); }
+    $("#feedback").hidden = true;
+  } else if (w.mode === "belt"){
+    it.x = r.left - it.w/2; it.y = r.top + r.height/2;
+    it.v = (r.width + it.w) / w.cross;
+  } else {
+    let x, tries = 0;
+    do { x = rand(r.left + it.w/2 + 6, r.right - it.w/2 - 6); tries++; }
+    while (tries < 8 && S.items.some(o => Math.abs(o.x - x) < it.w && o.y < r.top + it.h*1.5));
+    it.x = x; it.y = r.top - it.h/2;
+    it.v = (r.height + it.h) / w.cross;
+    it.rot = rand(-15,15); it.spin = rand(-25,25);
+  }
+  if (!single){
+    w.cross = Math.max(w.crossMin, w.cross*w.k);
+    w.interval = Math.max(w.intervalMin, w.interval*w.k);
+  }
+  el.addEventListener("pointerdown", e=>onDown(e,it));
+  S.items.push(it); S.spawned++;
+  place(it);
+}
+
+function place(it){
+  const s = it.dragging ? 1.08 : it.scale;
+  it.el.style.transform = `translate(${it.x - it.w/2}px,${it.y - it.h/2}px) rotate(${it.dragging?0:it.rot}deg) scale(${s})`;
+}
+
+function step(t){
+  const dt = Math.min(.05, (t - S.last)/1000); S.last = t;
+  if (S.paused || S.userPause) return;
+  const w = S.w, r = fieldRect(), now = performance.now();
+
+  if (w.mode === "single"){
+    if (!S.items.length && S.spawned < w.count && now >= S.waitUntil) spawn();
+  } else {
+    S.spawnCd -= dt;
+    if (S.spawned < w.count && S.items.length < w.max && (S.spawnCd <= 0 || S.items.length === 0)){
+      spawn(); S.spawnCd = w.interval;
+    }
+  }
+
+  for (const it of [...S.items]){
+    if (it.tMax){                       // таймер працює навіть під час перетягування
+      it.tLeft -= dt;
+      const p = Math.max(0, it.tLeft/it.tMax);
+      it.bar.style.width = (p*100) + "%";
+      it.bar.classList.toggle("low", p < .3);
+      if (it.tLeft <= 0){ miss(it, "time"); continue; }
+    }
+    if (it.dragging) continue;
+    if (w.mode === "single"){
+      it.x = r.left + r.width/2; it.y = r.top + r.height/2;
+    } else if (w.mode === "belt"){
+      it.x += it.v*dt;
+      const by = r.top + r.height/2;
+      it.y += (by - it.y) * Math.min(1, dt*6);
+      if (it.x - it.w/2 > r.right){ miss(it, "escape"); continue; }
+    } else {
+      it.y += it.v*dt; it.rot += it.spin*dt;
+      if (it.y > r.bottom){ miss(it, "escape"); continue; }
+    }
+    place(it);
+  }
+}
+
+/* ================== КЕРУВАННЯ ================== */
+function binAt(x,y){
+  for (const b of binsEl.children){
+    const r = b.getBoundingClientRect();
+    if (x>=r.left && x<=r.right && y>=r.top && y<=r.bottom) return b;
+  }
+  return null;
+}
+function hoverBin(b){ for (const x of binsEl.children) x.classList.toggle("hover", x===b); }
+
+function onDown(e, it){
+  if (it.done || S.paused || S.userPause) return;
+  e.preventDefault();
+  it.dragging = true; it.moved = false;
+  it.sx = e.clientX; it.sy = e.clientY;
+  it.ox = it.x - e.clientX; it.oy = it.y - e.clientY;
+  it.el.classList.add("dragging");
+  try{ it.el.setPointerCapture(e.pointerId); }catch(_){}
+  const move = ev => {
+    if (Math.hypot(ev.clientX-it.sx, ev.clientY-it.sy) > 8) it.moved = true;
+    it.x = ev.clientX + it.ox; it.y = ev.clientY + it.oy;
+    if (!it.done) place(it);
+    hoverBin(binAt(ev.clientX, ev.clientY));
+  };
+  const up = ev => {
+    it.el.removeEventListener("pointermove", move);
+    it.el.removeEventListener("pointerup", up);
+    it.el.removeEventListener("pointercancel", up);
+    it.dragging = false; it.el.classList.remove("dragging"); hoverBin(null);
+    if (it.done) return;
+    const b = binAt(ev.clientX, ev.clientY);
+    if (b && it.moved){ resolve(it, b.dataset.cat, b); return; }
+    if (!it.moved) select(it);
+    const r = fieldRect();
+    it.x = clamp(it.x, r.left + it.w/2, r.right - it.w/2);
+    it.y = clamp(it.y, r.top + it.h/2, r.bottom - it.h/2);
+    place(it);
+  };
+  it.el.addEventListener("pointermove", move);
+  it.el.addEventListener("pointerup", up);
+  it.el.addEventListener("pointercancel", up);
+}
+
+function select(it){
+  if (S.selected) S.selected.el.classList.remove("selected");
+  S.selected = (S.selected === it) ? null : it;
+  if (S.selected) it.el.classList.add("selected");
+}
+
+function urgent(){
+  if (!S.items.length) return null;
+  const m = S.w.mode;
+  if (m === "single") return S.items[0];
+  return S.items.reduce((a,b)=> (m==="belt" ? b.x>a.x : b.y>a.y) ? b : a);
+}
+
+function onBinClick(cat, binEl){
+  if (!S || S.over || S.paused || S.userPause) return;
+  const it = (S.selected && !S.selected.done) ? S.selected : urgent();
+  if (it) resolve(it, cat, binEl);
+}
+
+document.addEventListener("keydown", e=>{
+  if (!S || S.over || $("#game").hidden) return;
+  if (!$("#banner").hidden && (e.key==="Enter" || e.key===" ")){ e.preventDefault(); $("#bBtn").click(); return; }
+  if (e.key==="p" || e.key==="з" || e.key==="Escape"){ togglePause(); return; }
+  const n = parseInt(e.key, 10);
+  if (n>=1 && n<=6){ const b = binsEl.children[n-1]; onBinClick(b.dataset.cat, b); }
+});
+
+/* ================== ВІДПОВІДІ ================== */
+function finish(it){
+  it.done = true;
+  S.items = S.items.filter(x=>x!==it);
+  if (S.selected === it) S.selected = null;
+  S.resolved++; S.resolvedTotal++;
+}
+
+function resolve(it, cat, binEl){
+  if (it.done) return;
+  finish(it);
+  const single = S.w.mode === "single";
+  if (cat === it.cat){
+    S.score++; SND.ok(); flash(binEl, "ok"); plusOne(binEl);
+    const b = binEl.getBoundingClientRect();
+    it.el.classList.add("fly");
+    it.x = b.left + b.width/2; it.y = b.top + b.height*.35; it.scale = .15; it.rot = 0;
+    it.el.style.opacity = "0";
+    place(it);
+    setTimeout(()=>it.el.remove(), 400);
+    if (single){ S.waitUntil = performance.now() + 450; toast("✓ Правильно!", "ok", 700); }
+  } else {
+    SND.bad(); flash(binEl, "bad"); loseLife();
+    S.mistakes.push({it, chosen:cat});
+    it.el.querySelector(".c").classList.add("wrong");
+    fadeOut(it, 450);
+    if (single) showFeedback(it, "wrong", cat);
+    else toast(`✗ ${it.emoji||""} ${it.name} → ${CATS[it.cat].name}`, "bad");
+  }
+  afterAnswer();
+}
+
+function miss(it, why){
+  if (it.done) return;
+  finish(it);
+  SND.bad(); loseLife();
+  S.mistakes.push({it, chosen:null});
+  fadeOut(it, 0);
+  if (S.w.mode === "single") showFeedback(it, why);
+  else toast(`⏰ Пропущено: ${it.emoji||""} ${it.name} → ${CATS[it.cat].name}`, "bad");
+  afterAnswer();
+}
+
+function afterAnswer(){
+  updateHud();
+  if (S.lives <= 0){ gameOver(); return; }
+  const w = S.w;
+  if (S.resolved >= w.count){
+    S.wavesDone++;
+    const delay = Math.max(900, S.waitUntil - performance.now() + 300);
+    S.waitUntil = Infinity;
+    if (S.wave >= WAVES.length-1) later(delay, ()=>endGame(true));
+    else later(delay, nextWave);
+    return;
+  }
+  if (w.shuffleEvery && S.resolved % w.shuffleEvery === 0) shuffleBins();
+}
+
+function showFeedback(it, kind, chosen){
+  const head = kind==="wrong" ? "✗ Не той бак!" : "⏰ Час вийшов!";
+  const c = CATS[it.cat];
+  $("#feedback").innerHTML = `
+    <div class="f-head">${head}</div>
+    <div class="f-emoji">${icon(it)}</div>
+    <div class="f-line"><b>${it.name}</b> — це <span class="chip" style="background:${c.color}">${c.name}</span></div>
+    ${chosen ? `<div class="f-line" style="font-size:15px;color:#888">Ти обрав: ${CATS[chosen].name}</div>` : ""}
+    <div class="f-tip">${c.tip}</div>`;
+  $("#feedback").hidden = false;
+  S.waitUntil = performance.now() + 2800;
+  later(2800, ()=>{ $("#feedback").hidden = true; });
+}
+
+function fadeOut(it, delay){
+  setTimeout(()=>{ it.el.classList.add("gone"); setTimeout(()=>it.el.remove(), 480); }, delay);
+}
+
+function flash(b, kind){
+  b.classList.remove("flash-ok","flash-bad"); void b.offsetWidth; b.classList.add("flash-"+kind);
+}
+function plusOne(b){
+  const r = b.getBoundingClientRect();
+  const p = document.createElement("div");
+  p.className = "plus"; p.textContent = "+1";
+  p.style.left = (r.left + r.width/2) + "px"; p.style.top = (r.top) + "px";
+  document.body.appendChild(p);
+  setTimeout(()=>p.remove(), 850);
+}
+
+let toastTimer = null;
+function toast(text, kind="info", ms=1800){
+  const t = $("#toast");
+  t.textContent = text; t.className = "show " + kind;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.className = kind; }, ms);
+}
+
+function shuffleBins(){
+  const old = binOrder.join();
+  do { shuffle(binOrder); } while (binOrder.join() === old);
+  renderBins();
+  binsEl.classList.remove("bins-shuffle"); void binsEl.offsetWidth; binsEl.classList.add("bins-shuffle");
+  SND.shuffle();
+  toast("🔀 Увага! Баки помінялися місцями!", "info", 1600);
+}
+
+/* ================== HUD ================== */
+function renderLives(){
+  $("#lives").innerHTML = Array.from({length:MAX_LIVES}, (_,i)=>`<span class="${i < S.lives ? "" : "lost"}">❤️</span>`).join("");
+}
+// чим менше життів — тим брудніша планета (0 = чиста, 1 = дуже брудна)
+const MOUTHS = ["M85 128 Q110 150 135 128", "M88 132 Q110 138 132 132", "M88 136 L132 136", "M85 142 Q110 120 135 142"];
+function updateDirt(){
+  const lost = MAX_LIVES - S.lives;
+  const dirt = Math.min(1, lost / MAX_LIVES);
+  document.documentElement.style.setProperty("--dirt", dirt.toFixed(2));
+  const mi = Math.round(dirt * (MOUTHS.length-1));
+  $("#mouth").setAttribute("d", MOUTHS[mi]);
+  document.querySelectorAll("#planet .junk").forEach(j=>j.classList.toggle("on", lost >= +j.dataset.lvl));
+}
+function loseLife(){
+  S.lives--;
+  updateDirt();
+  const pl = $("#planet"); pl.classList.remove("hurt"); void pl.offsetWidth; pl.classList.add("hurt");
+  const span = $("#lives").children[S.lives];
+  if (span){ span.classList.add("pop"); setTimeout(()=>span.classList.add("lost"), 300); }
+}
+function updateHud(){
+  $("#score").textContent = S.score;
+  const w = WAVES[Math.max(0,S.wave)];
+  $("#waveLabel").textContent = `Хвиля ${Math.max(1,S.wave+1)}/${WAVES.length} · ${w.title}`;
+  $("#progress").style.width = (S.resolvedTotal / S.total * 100) + "%";
+}
+function togglePause(){
+  if (!S || S.over || S.paused) return;
+  S.userPause = !S.userPause;
+  $("#pauseBtn").textContent = S.userPause ? "▶️" : "⏸";
+  if (S.userPause){
+    $("#bKicker").textContent = "Пауза";
+    $("#bTitle").textContent = "⏸";
+    $("#bDesc").textContent = "Місію призупинено. Відпочинь, агенте!";
+    $("#bBtn").textContent = "Продовжити";
+    $("#bBtn").onclick = togglePause;
+    $("#banner").hidden = false;
+  } else {
+    $("#banner").hidden = true;
+    S.last = performance.now();
+  }
+}
+$("#pauseBtn").addEventListener("click", togglePause);
+$("#muteBtn").addEventListener("click", ()=>{ muted = !muted; $("#muteBtn").textContent = muted ? "🔇" : "🔊"; });
+
+/* ================== КІНЕЦЬ ГРИ ================== */
+function gameOver(){
+  S.over = true;
+  SND.over();
+  S.items.forEach(it=>fadeOut(it,0));
+  S.items = [];
+  $("#feedback").hidden = true;
+  $("#bKicker").textContent = "Життя закінчилися";
+  $("#bTitle").textContent = "💔 Місію перервано";
+  $("#bDesc").textContent = `Ти дійшов до хвилі ${S.wave+1} і правильно розсортував ${S.score} предм.`;
+  $("#bBtn").textContent = "Мої результати";
+  $("#bBtn").onclick = ()=>endGame(false);
+  $("#banner").hidden = false;
+}
+
+function endGame(){
+  S.over = true;
+  layer.innerHTML = "";
+  $("#banner").hidden = true;
+  const s18 = Math.floor(S.score / S.total * 18 + 1e-9);
+  const rankIdx = RANKS.findIndex(r => s18>=r.min && s18<=r.max);
+  const rank = RANKS[rankIdx];
+  const isAgent = rankIdx === RANKS.length-1;
+  const res = $("#result");
+  res.classList.toggle("agent", isAgent);
+  $("#rIcon").textContent = rank.icon;
+  $("#rTitle").textContent = rank.title;
+  $("#rText").textContent = rank.text;
+  $("#rStats").innerHTML = `
+    <div class="stat"><b>${S.score} / ${S.total}</b><span>правильно</span></div>
+    <div class="stat"><b>${s18} / 18</b><span>за шкалою місії</span></div>
+    <div class="stat"><b>${S.wavesDone} / ${WAVES.length}</b><span>хвиль пройдено</span></div>`;
+  $("#rCert").innerHTML = isAgent ? `
+    <div><b>ПОСВІДЧЕННЯ АГЕНТА ECOBRIDGE</b></div>
+    ${S.player.name ? `<div>Ім'я: <b>${esc(S.player.name)}</b>${S.player.cls ? ", " + esc(S.player.cls) : ""}</div>` : ""}
+    <div>Агент №: ${String(Math.floor(rand(100,999)))}-ECO</div>
+    <div>Код доступу: ♻-${Math.random().toString(36).slice(2,6).toUpperCase()}</div>
+    <div>Результат місії: ${S.score} з ${S.total}</div>
+    <div>Статус: <b>прийнятий до команди</b> ✅</div>` : "";
+
+  // унікальні помилки
+  const seen = new Set(), list = [];
+  for (const m of S.mistakes){ if (!seen.has(m.it.name)){ seen.add(m.it.name); list.push(m); } }
+  $("#rMistakes").innerHTML = list.length ? `
+    <div class="mist"><h3>Над чим попрацювати</h3><ul>${
+      list.map(m=>`<li>${icon(m.it)} <b>${m.it.name}</b> → ${CATS[m.it.cat].name}
+        <span class="why">(${m.chosen ? "ти обрав: " + CATS[m.chosen].name : "не встиг"})</span></li>`).join("")
+    }</ul></div>` : "";
+
+  sendStats(s18, rank.title, list);
+  show("result");
+  res.scrollTop = 0;
+  if (rankIdx >= 3){ SND.win(); confetti(); } else SND.wave();
+}
+
+function confetti(){
+  const box = $("#confetti"); box.innerHTML = "";
+  const colors = Object.values(CATS).map(c=>c.color).concat(["#f5b700","#ffffff"]);
+  for (let i=0;i<120;i++){
+    const c = document.createElement("i");
+    c.style.left = rand(0,100) + "vw";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = rand(2.2,4.5) + "s";
+    c.style.animationDelay = rand(0,1.2) + "s";
+    box.appendChild(c);
+  }
+  setTimeout(()=>box.innerHTML = "", 6500);
+}
+
+/* ================== ГРАВЕЦЬ І СТАТИСТИКА ================== */
+const CFG = window.ECO_CONFIG || {};
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function store(k, v){ try{ if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); }catch(_){ return null; } }
+
+(function setupPlayer(){
+  const sel = $("#pClassSel"), inp = $("#pClass");
+  const classes = CFG.CLASSES || [];
+  if (classes.length){
+    sel.innerHTML = `<option value="">— обери —</option>` + classes.map(c=>`<option>${esc(c)}</option>`).join("") + `<option value="__other">Інший…</option>`;
+    sel.onchange = ()=>{ inp.hidden = sel.value !== "__other"; if (!inp.hidden) inp.focus(); };
+  } else { sel.hidden = true; inp.hidden = false; }
+  $("#pName").value = store("eco_name") || "";
+  const c = store("eco_class") || "";
+  if (c){ if (classes.includes(c)) sel.value = c; else if (classes.length){ sel.value = "__other"; inp.hidden = false; inp.value = c; } else inp.value = c; }
+})();
+
+function getPlayer(){
+  const sel = $("#pClassSel");
+  const cls = (!sel.hidden && sel.value && sel.value !== "__other") ? sel.value : $("#pClass").value.trim();
+  return { name: $("#pName").value.trim().replace(/\s+/g," "), cls };
+}
+
+function tryStart(){
+  const p = getPlayer(), err = $("#pErr");
+  if (CFG.STATS_URL && (!p.name || !p.cls)){
+    err.textContent = "Впиши ім'я та обери клас — так вчитель побачить твій результат.";
+    err.hidden = false;
+    (p.name ? $("#pClassSel") : $("#pName")).focus();
+    return;
+  }
+  err.hidden = true;
+  store("eco_name", p.name); store("eco_class", p.cls);
+  startGame();
+}
+
+function sendStats(s18, rankTitle, mistakeList){
+  const box = $("#rSent");
+  box.hidden = true;
+  if (!CFG.STATS_URL) return;
+  const data = {
+    name: S.player.name, cls: S.player.cls,
+    score: S.score, total: S.total, scale18: s18, rank: rankTitle,
+    wavesDone: S.wavesDone, wavesTotal: WAVES.length,
+    reachedWave: WAVES[Math.max(0,S.wave)].title,
+    lives: Math.max(0, S.lives), finished: S.wavesDone === WAVES.length,
+    seconds: Math.round((Date.now() - S.startedAt)/1000),
+    mistakes: mistakeList.map(m => `${m.it.name} → ${m.chosen ? CATS[m.chosen].name : "не встиг"}`).join("; "),
+  };
+  box.textContent = "📡 Надсилаю результат вчителю…"; box.hidden = false;
+  fetch(CFG.STATS_URL, { method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(data), keepalive:true })
+    .then(()=>{ box.textContent = "✅ Результат надіслано вчителю"; })
+    .catch(()=>{ box.textContent = "⚠️ Не вдалося надіслати результат (немає інтернету?)"; });
+}
+
+/* ================== СТАРТ ================== */
+$("#legend").innerHTML = CAT_ORDER.map(c=>`<div>${binSVG(CATS[c].color)}${CATS[c].name}</div>`).join("");
+$("#startBtn").addEventListener("click", tryStart);
+$("#pName").addEventListener("keydown", e=>{ if (e.key==="Enter") tryStart(); });
+$("#againBtn").addEventListener("click", startGame);
+$("#homeBtn").addEventListener("click", ()=>{ document.documentElement.style.setProperty("--dirt","0"); $("#confetti").innerHTML=""; show("start"); });
+</script>
+</body>
+</html>
