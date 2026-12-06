@@ -18,8 +18,10 @@ body{
 }
 [hidden]{display:none!important}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column}
-.scroll{overflow:auto}
-.wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.scroll{overflow:auto;display:block;-webkit-overflow-scrolling:touch}
+/* картка по центру, але якщо вона вища за екран — починається згори і прокручується (iPhone) */
+.wrap{min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px calc(env(safe-area-inset-bottom,0px) + 20px)}
+.wrap > .card{margin:auto}
 .card{background:#fff;border-radius:24px;box-shadow:0 10px 40px rgba(20,60,40,.15);padding:28px clamp(18px,4vw,40px);max-width:720px;width:100%;position:relative;overflow:hidden}
 .btn{
   font:inherit;font-weight:800;font-size:20px;border:0;border-radius:16px;cursor:pointer;
@@ -47,6 +49,18 @@ body{
 .legend div{text-align:center;font-size:12px;font-weight:700;line-height:1.15}
 .legend svg{width:100%;max-width:64px;height:auto;display:block;margin:0 auto 4px}
 @media (max-width:560px){.legend{grid-template-columns:repeat(3,1fr)}}
+@media (hover:none){.kbd-only{display:none}}
+@media (max-width:520px){
+  .card{padding:20px 16px;border-radius:20px}
+  .hero{font-size:38px;letter-spacing:4px}
+  #start h1{margin:4px 0 8px}
+  #start .lead{font-size:16px;line-height:1.45;margin-bottom:14px}
+  .rules{padding:12px 14px;margin-bottom:14px}
+  .rules ul{font-size:15px;line-height:1.45}
+  .legend{gap:4px;margin-bottom:16px}
+  .legend svg{max-width:46px}
+  .btn{font-size:18px;padding:13px 26px}
+}
 
 /* ---------- гра ---------- */
 #game{padding:calc(env(safe-area-inset-top,0px) + 6px) 12px calc(env(safe-area-inset-bottom,0px) + 8px)}
@@ -222,7 +236,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
         <li>Перетягни предмет у потрібний бак — або просто натисни на бак.</li>
         <li>На тебе чекає <b>5 хвиль</b>, і кожна складніша за попередню.</li>
         <li>У тебе <b>3 життя</b> ❤️❤️❤️. Помилка або пропущений предмет забирає одне.</li>
-        <li>На комп'ютері можна натискати клавіші <b>1–6</b>.</li>
+        <li class="kbd-only">На комп'ютері можна натискати клавіші <b>1–6</b>.</li>
       </ul>
     </div>
     <div class="legend" id="legend"></div>
