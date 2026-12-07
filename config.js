@@ -6,7 +6,7 @@ window.ECO_CONFIG = {
   // Адреса веб-застосунку Google Apps Script, куди надсилати результати.
   // Порожньо ("") — статистика не збирається, поле імені необов'язкове.
   // Як отримати адресу — див. файл «статистика-google-script.gs».
-  STATS_URL: "",
+  STATS_URL: "https://script.google.com/macros/s/AKfycbwbuEv8Gn5AIYAA9puDcF436DcDDS_EFISHScKG16nZDm9xznuW6WBIjZ9_2v-ouTDP/exec",
 
   // Список класів для вибору на старті. Порожній список [] — учень вписує клас сам.
   CLASSES: ["6-А","6-Б","7-А","7-Б","8-А","8-Б","9-А","9-Б","10-А","11-А"],
